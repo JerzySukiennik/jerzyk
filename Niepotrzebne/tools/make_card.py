@@ -19,6 +19,7 @@ html, body { margin: 0; padding: 0; background: #fff; }
 body { font-family: -apple-system, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif; color: #000;
   -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .sheet { position: relative; width: %(w)smm; height: %(h)smm; overflow: hidden; background: #fff; }
+.sheet + .sheet { break-before: page; }
 .panel { position: absolute; overflow: hidden; }
 .abs { position: absolute; }
 .fold { position: absolute; border: 0 dashed #8d8d8d; }
@@ -66,8 +67,10 @@ def icon(kind):
 
 
 def page(name, page_size, w, h, body):
+    sheets = body if isinstance(body, list) else [body]
     html = ('<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>Jerzyk: kartka ' + name + '</title><style>'
-            + CSS % {'page': page_size, 'w': w, 'h': h} + '</style></head><body><div class="sheet">' + body + '</div></body></html>')
+            + CSS % {'page': page_size, 'w': w, 'h': h} + '</style></head><body>'
+            + ''.join('<div class="sheet">' + b + '</div>' for b in sheets) + '</body></html>')
     open(OUT + 'karta-' + name.lower() + '.html', 'w').write(html)
 
 
@@ -168,7 +171,10 @@ def variant_c():
     page('C', 'A4 portrait', 210, 297, top + mid + bot + folds)
 
 
-def variant_d():
+CANS = [('Zielony', 'zielonej'), ('Czerwony', 'czerwonej'), ('Czarny', 'czarnej')]
+
+
+def sleeve(colour, which):
     x0, y0, sw, sh, tab = 34.5, 16, 228, 124, 24
     strip = """
 <div class="cut" style="left:%(x)smm;top:%(y)smm;width:%(w)smm;height:%(h)smm"></div>
@@ -180,21 +186,29 @@ def variant_d():
     <div class="qr">%(qr)s</div>
     <div class="url" style="font-size:3.9mm;margin-top:3.5mm;text-align:center">jerzyk.gzowo.fun</div>
   </div>
-  <img src="jerzyk.png" class="abs" style="left:%(t)smm;top:42mm;width:98mm">
+  <img src="jerzyk.png" class="abs" style="left:%(t)smm;top:38mm;width:98mm">
+  <div class="abs" style="left:%(t)smm;top:89mm;width:98mm;text-align:center">
+    <div class="cap muted">kolor</div>
+    <div class="big" style="font-size:10mm;margin-top:1.6mm">%(colour)s</div>
+  </div>
   <div class="abs" style="left:%(p)smm;top:46mm;width:44mm">
     <div class="cap">Hasło</div>
     <div style="margin-top:5mm;--sw:3.4mm;--sh:7mm;--sl:2.4mm;--st:.6mm;gap:1.1mm">%(slots)s</div>
     <div style="margin-top:9mm;font-size:3.4mm;font-weight:600">Wesołych Mikołajek<br><span class="muted" style="font-weight:500">Jurek</span></div>
   </div>
 </div>""" % {'x': x0, 'y': y0, 'w': sw, 'h': sh, 'tab': tab, 'body': sw - tab, 'q': tab + 6, 't': tab + 53, 'p': tab + 157,
-             'qr': QR, 'slots': SLOTS.replace('class="slots"', 'class="slots" style="gap:1.1mm"')}
+             'colour': colour, 'qr': QR, 'slots': SLOTS.replace('class="slots"', 'class="slots" style="gap:1.1mm"')}
     below = """
 <div class="abs" style="left:34.5mm;top:152mm;width:228mm;display:flex;gap:10mm;align-items:flex-start">
   <div class="how" style="width:70mm">%s<p>Wytnij pasek po przerywanej linii.</p></div>
-  <div class="how" style="width:70mm">%s<p>Owiń go wokół jednej z puszek, napisem Jerzyk do przodu.</p></div>
+  <div class="how" style="width:70mm">%s<p>Owiń go wokół %s puszki, napisem Jerzyk do przodu.</p></div>
   <div class="how" style="width:70mm"><svg viewBox="0 0 40 40" fill="none" stroke="#555" stroke-width="1.1" stroke-linecap="round"><rect x="6" y="14" width="28" height="12" rx="1.5"/><path d="M12 14v12M28 14v12" stroke-dasharray="2 2"/></svg><p>Sklej końce taśmą na zakładce z tyłu. Pasuje na puszkę 400 ml (średnica 65 mm).</p></div>
-</div>""" % (icon('cut'), icon('wrap'))
-    page('D', 'A4 landscape', 297, 210, strip + below)
+</div>""" % (icon('cut'), icon('wrap'), which)
+    return strip + below
+
+
+def variant_d():
+    page('D', 'A4 landscape', 297, 210, [sleeve(c, w) for c, w in CANS])
 
 
 variant_a()
